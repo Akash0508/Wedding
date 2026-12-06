@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p public && cp index.html support.js wedding.ics og.jpg public/ && sed -i \"s|__ORIGIN__|https://${VERCEL_PROJECT_PRODUCTION_URL:-$VERCEL_URL}|g\" public/index.html",
+  "outputDirectory": "public",
+  "headers": [
+    { "source": "/wedding.ics", "headers": [{ "key": "Content-Type", "value": "text/calendar; charset=utf-8" }] },
+    { "source": "/og.jpg", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}
