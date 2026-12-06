@@ -1698,7 +1698,7 @@ r.Logic = Cls;
 } catch (e) {
 if (r.jsSeq !== seq) return;
 console.error(
-"[dc-runtime] logic class eval FAILED for",
+"[dc-runtime] logic class eval FAILED for updated code",
 name,
 "\u2014 the template renders with props only.",
 e
