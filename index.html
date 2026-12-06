@@ -822,8 +822,45 @@ const go = sheet.then(() => Promise.all(['400 20px "Playfair Display"', '500 20p
 return Promise.race([go, this.wait(7000)]).then(() => { this.fontsOk = true; });
 }
 parseId(u) {
-    const m = String(u || '').match(/(?:v=|youtu.be/|embed/)([\w-]{11})/);
-    return m ? m[1] : 'MnrSKQYEeFM';
+    const fallback = 'MnrSKQYEeFM';
+    const raw = String(u || '').trim();
+    const allowed = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+    const isValidId = (id) =>
+        id.length === 11 && Array.from(id).every((ch) => allowed.includes(ch));
+
+    if (isValidId(raw)) return raw;
+
+    try {
+        const input = raw.startsWith('//')
+            ? 'https:' + raw
+            : /^(https?:)?\/\//i.test(raw)
+                ? raw
+                : 'https://' + raw.replace(/^\/+/, '');
+        const parsed = new URL(input);
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        let id = '';
+
+        if (host === 'youtu.be') {
+            id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        } else if (
+            host === 'youtube.com' ||
+            host === 'm.youtube.com' ||
+            host === 'music.youtube.com' ||
+            host === 'youtube-nocookie.com'
+        ) {
+            id = parsed.searchParams.get('v') || '';
+            if (!id) {
+                const parts = parsed.pathname.split('/').filter(Boolean);
+                if (['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+                    id = parts[1] || '';
+                }
+            }
+        }
+
+        return isValidId(id) ? id : fallback;
+    } catch (error) {
+        return fallback;
+    }
 }
 initMusic() {
 const id = this.parseId(this.props.musicUrl);
@@ -1056,7 +1093,7 @@ const P = this.parts;
 for (let i = P.length - 1; i >= 0; i--) {
 const p = P[i]; p.life -= dt; p.fl += dt * 4;
 if (p.k === 'p') { p.y += p.vy * dt; p.x += Math.sin(p.ph + (9 - p.life) * p.f) * p.amp * dt + p.vx * dt; p.r += p.vr * dt; }
-else { p.vx = 1 - 1.5 dt; p.vy = p.vy * (1 - 1.2 * dt) + 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }
+else { p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.2 * dt) + 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }
 if (p.y > this.H + 30 || p.life <= 0) { P.splice(i, 1); continue; }
 x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(Math.cos(p.fl), 1); x.globalAlpha = Math.min(1, p.life * 1.2);
 if (p.k === 'p') x.drawImage(this.pet[p.sp], -p.s / 2, -p.s * .625, p.s, p.s * 1.25);
@@ -1143,12 +1180,11 @@ setTimeout(() => { S('stage').style.display = 'none'; }, 3900);
 }
 icsText() {
 const t = this.target(), ist = new Date(t.getTime() + 19800000), Y = ist.getUTCFullYear(), M = ist.getUTCMonth(), D = ist.getUTCDate();
-const f = d => d.toISOString().replace(/[-:]/g, '').replace(/.\d{3}/, ''), esc = s => s.replace(/[,;]/g, m => '\' + m);
+const f = d => d.toISOString().replace(/[-:]/g, '').replace(/.\d{3}/, ''), esc = s => s.replace(/[,;]/g, m => '\\' + m);
 const ev = [['Mehendi', -1, 14, 3], ['Sangeet', -1, 19, 3], ['Haldi', 0, 10, 2], ['Shaadi (Pheras)', 0, 19, 4]];
 const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kunal and Rittika//Wedding//EN', 'CALSCALE:GREGORIAN'];
 ev.forEach((e, i) => { const s = new Date(Date.UTC(Y, M, D + e[1], e[2], 0) - 19800000), en = new Date(s.getTime() + e[3] * 3600000); L.push('BEGIN:VEVENT', 'UID:wv' + i + '-' + f(s) + '@kunal-rittika', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(s), 'DTEND:' + f(en), 'SUMMARY:' + esc(e[0] + ' - Kunal & Rittika'), 'LOCATION:' + esc(this.ADDR), 'DESCRIPTION:' + esc('Map: ' + this.MAP), 'URL:' + this.MAP, 'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'END:VALARM', 'END:VEVENT'); });
-L.push('END:VCALENDAR'); return L.join('\r
-');
+L.push('END:VCALENDAR'); return L.join('\r\n');
 }
 gcal() {
 const t = this.target(), f = d => d.toISOString().replace(/[-:]/g, '').replace(/.\d{3}/, ''), en = new Date(t.getTime() + 4 * 3600000);
