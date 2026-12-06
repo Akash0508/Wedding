@@ -821,7 +821,10 @@ const sheet = link && !link.sheet ? new Promise(r => { link.addEventListener('lo
 const go = sheet.then(() => Promise.all(['400 20px "Playfair Display"', '500 20px "Playfair Display"', '600 20px "Playfair Display"', 'italic 400 20px "Playfair Display"', 'italic 500 20px "Playfair Display"', '400 12px Montserrat', '500 12px Montserrat', '600 12px Montserrat'].map(s => f.load(s, 'AaBb&0123 Kunal')))).then(() => f.ready);
 return Promise.race([go, this.wait(7000)]).then(() => { this.fontsOk = true; });
 }
-parseId(u) { const m = String(u || '').match(/(?:v=|youtu.be/|embed/)([\w-]{11})/); return m ? m[1] : 'MnrSKQYEeFM'; }
+parseId(u) {
+    const m = String(u || '').match(/(?:v=|youtu.be/|embed/)([\w-]{11})/);
+    return m ? m[1] : 'MnrSKQYEeFM';
+}
 initMusic() {
 const id = this.parseId(this.props.musicUrl);
 return new Promise(res => {
