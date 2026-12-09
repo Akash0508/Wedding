@@ -68,6 +68,10 @@ to{transform:rotate(360deg)}
 40%{opacity:1}
 100%{transform:translateY(1.3rem);opacity:0}
 }
+@keyframes wv-swipe-right{
+0%,100%{transform:translateX(-.35rem);opacity:.4}
+50%{transform:translateX(.75rem);opacity:1}
+}
 @keyframes wv-finger{
 0%{transform:translate3d(0,0,0) scale(1);opacity:0}
 10%{opacity:1}
@@ -192,7 +196,6 @@ to{stroke-dashoffset:-18}
 <div data-r="p" style="margin-top:1rem;font-size:1.1rem;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#8a6420;opacity:0;filter:blur(6px);transform:translateY(1.2rem);">Save the Date</div>
 <div data-r="p" style="margin-top:.4rem;font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:8.2rem;line-height:1;color:#6e1f2f;opacity:0;filter:blur(6px);transform:translateY(1.2rem);">16</div>
 <div data-r="p" style="font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:2.6rem;line-height:1.2;color:#8a6420;opacity:0;filter:blur(6px);transform:translateY(1.2rem);">February 2027</div>
-<div data-r="p" style="margin-top:1.2rem;font-size:1.25rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#5b2a33;opacity:0;filter:blur(6px);transform:translateY(1.2rem);">Pheras at 7:00 PM</div>
 <div data-r="p" style="margin-top:.4rem;font-size:1.1rem;font-weight:500;color:#5b2a33;opacity:0;filter:blur(6px);transform:translateY(1.2rem);">Mohor Kutir Resorts, Bolpur</div>
 </div>
 </div>
@@ -221,6 +224,7 @@ to{stroke-dashoffset:-18}
 <section data-sec="3" data-screen-label="03 Festivities" style="position:relative;display:flex;flex-direction:column;align-items:center;padding:3rem 0 3rem;">
 <div data-r="1" style="opacity:0;filter:blur(6px);transform:translateY(1.2rem);font-size:1.05rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:#8a6420;text-align:center;">Join us for</div>
 <h2 data-r="1" style="opacity:0;filter:blur(6px);transform:translateY(1.2rem);font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:3.4rem;line-height:1.15;color:#6e1f2f;margin:.6rem 0 0;text-align:center;">Wedding Festivities</h2>
+<div data-k="swipeHint" aria-label="Swipe right to explore the wedding festivities" style="margin-top:1rem;display:flex;align-items:center;justify-content:center;gap:.8rem;font-size:1rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8a6420;"><span>Swipe right</span><span aria-hidden="true" style="display:inline-block;font-size:1.9rem;line-height:1;animation:wv-swipe-right 1.25s ease-in-out infinite;">→</span></div>
 <div data-k="car1" style="position:relative;width:100%;height:46rem;margin-top:1.6rem;perspective:90rem;touch-action:pan-y;user-select:none;">
 <div data-card="1" style="position:absolute;left:50%;top:1rem;width:26.4rem;height:43rem;margin-left:-13.2rem;border-radius:2rem;overflow:hidden;background:#3a1020;box-shadow:0 1.4rem 3rem rgba(80,20,30,.35),0 0 0 .1rem rgba(201,164,92,.75);">
 <img data-asset="sc-0" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;pointer-events:none;">
@@ -861,8 +865,14 @@ if (this.fontsOk) this.fitNames();
 }
 fitNames() {
 this.qa('[data-fit]').forEach(el => {
-el.style.fontSize = '3.3rem'; const max = el.parentElement.clientWidth - 3.2 * this.rem; let fs = 3.3, n = 0;
-while (el.getBoundingClientRect().width > max && n++ < 30) { fs = .96; el.style.fontSize = fs + 'rem'; }
+const max = Math.max(0, el.parentElement.clientWidth - 3.2 * this.rem);
+let fs = 3.3;
+el.style.fontSize = fs + 'rem';
+// Shrink gradually on narrow Android screens rather than jumping to a tiny size.
+while (el.getBoundingClientRect().width > max && fs > 2.55) {
+fs = Math.max(2.55, fs - .05);
+el.style.fontSize = fs.toFixed(2) + 'rem';
+}
 });
 }
 splitName(el) {
@@ -969,13 +979,13 @@ const d = c.drag; if (!d || e.pointerId !== d.id) return;
 const dx = e.clientX - d.x, dy = e.clientY - d.y;
 if (!d.lock) { if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) { d.lock = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} } else return; }
 d.moved = true; const t = performance.now(); d.v = .8 * d.v + .2 * ((e.clientX - d.lx) / Math.max(1, t - d.lt)); d.lx = e.clientX; d.lt = t;
-c.pos = d.pos - dx / spx(); c.target = c.pos; this.layoutCar(c);
+c.pos = d.pos + dx / spx(); c.target = c.pos; this.layoutCar(c);
 });
 const up = e => {
 const d = c.drag; if (!d || e.pointerId !== d.id) return; c.drag = null;
 if (!d.moved) { const cd = d.tgt && d.tgt.closest ? d.tgt.closest('[data-card]') : null; if (cd) { const i = cards.indexOf(cd); let df = i - c.pos; df = ((df + N / 2) % N + N) % N - N / 2; if (Math.abs(df) > .5) c.target = Math.round(c.pos + df); } this.kick(); return; }
 const dx = e.clientX - d.x, thr = spx() * .16; let dir = 0;
-if (dx < -thr || d.v < -.45) dir = 1; else if (dx > thr || d.v > .45) dir = -1;
+if (dx > thr || d.v > .45) dir = 1; else if (dx < -thr || d.v < -.45) dir = -1;
 c.target = Math.round(d.pos) + dir; this.kick();
 };
 this.on(el, 'pointerup', up); this.on(el, 'pointercancel', up);
