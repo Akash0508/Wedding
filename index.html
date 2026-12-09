@@ -948,9 +948,17 @@ this.on(this.q('arrow'), 'click', () => { this.q('scroller').scrollTo({ top: thi
 this.on(this.q('scroller'), 'scroll', () => this.kick(), { passive: true });
 this.on(document, 'visibilitychange', () => { if (!this.yt || !this.ytReady) return; try { if (document.hidden) this.yt.pauseVideo(); else if (this.musicOn) this.yt.playVideo(); } catch (e) {} });
 }
-buildCars() { this.makeCar('car1', 'dots1', 19.5); this.makeCar('car2', 'dots2', 17.5); }
+buildCars() {
+// Our Story was removed, so only initialize carousels that still exist in the template.
+if (this.q('car1') && this.q('dots1')) this.makeCar('car1', 'dots1', 19.5);
+if (this.q('car2') && this.q('dots2')) this.makeCar('car2', 'dots2', 17.5);
+}
 makeCar(k, dk, spr) {
-const el = this.q(k), cards = Array.prototype.slice.call(el.querySelectorAll('[data-card]')), N = cards.length, dEl = this.q(dk);
+const el = this.q(k), dEl = this.q(dk);
+// A removed/optional carousel must never prevent the invitation from finishing.
+if (!el || !dEl) return;
+const cards = Array.prototype.slice.call(el.querySelectorAll('[data-card]')), N = cards.length;
+if (!N) return;
 const c = { el, cards, N, sp: spr, pos: 0, target: 0, drag: null, dots: [], ci: -1 };
 for (let i = 0; i < N; i++) { const d = document.createElement('span'); d.style.cssText = 'display:block;height:.6rem;width:.6rem;border-radius:.3rem;background:#b8893a;opacity:.35;transition:width .35s ease,opacity .35s ease;'; dEl.appendChild(d); c.dots.push(d); }
 cards.forEach(cd => { cd.style.willChange = 'transform'; });
